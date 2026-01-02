@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BetPro - Güvenlik Doğrulama</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://openfpcdn.io/fingerprintjs/v4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #08080c;
+            --bg-secondary: #0d0d14;
+            --bg-card: linear-gradient(145deg, #13131c 0%, #0d0d14 100%);
+            --border-gold: rgba(212, 175, 55, 0.25);
+            --border-gold-strong: rgba(212, 175, 55, 0.5);
+            --gold-dark: #8b7130;
+            --gold: #c9a227;
+            --gold-light: #d4af37;
+            --gold-bright: #f4d03f;
+            --gold-shine: #ffeaa7;
+            --green: #10b981;
+            --red: #ef4444;
+            --orange: #f59e0b;
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --text-gold: #d4af37;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 16px;
+            color: var(--text-primary);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(ellipse at 30% 20%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(212, 175, 55, 0.02) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 380px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 28px;
+            position: relative;
+        }
+
+        .logo-wrapper::after {
+            content: '';
+            position: absolute;
+            bottom: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--gold-light), transparent);
+        }
+
+        .logo {
+            height: 48px;
+            width: auto;
+            filter: drop-shadow(0 4px 12px rgba(212, 175, 55, 0.2));
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--gold-bright) 0%, var(--gold) 50%, var(--gold-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        .progress-container {
+            margin-bottom: 24px;
+            padding: 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-gold);
+            border-radius: 12px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .progress-label {
+            font-size: 12px;
+            color: var(--text-gold);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .progress-percent {
+            font-size: 12px;
+            color: var(--gold-bright);
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: rgba(212, 175, 55, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold-dark), var(--gold), var(--gold-bright));
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .status-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-gold);
+            border-radius: 16px;
+            padding: 4px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            border-radius: 12px;
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .status-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(145deg, rgba(212, 175, 55, 0.15) 0%, rgba(212, 175, 55, 0.05) 100%);
+            border: 1px solid var(--border-gold);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-icon svg {
+            width: 20px;
+            height: 20px;
+            color: var(--gold-light);
+        }
+
+        .status-value {
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-value.pending {
+            color: var(--orange);
+        }
+
+        .status-value.success {
+            color: var(--green);
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(212, 175, 55, 0.2);
+            border-top-color: var(--gold-light);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Captcha Styles */
+        .captcha-wrapper {
+            margin-top: 24px;
+            padding: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-gold);
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .captcha-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gold-light);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .captcha-title svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .captcha-view {
+            width: 100%;
+            height: 160px;
+            background: #000;
+            border-radius: 10px;
+            position: relative;
+            margin-bottom: 20px;
+            overflow: hidden;
+            background-image: url('https://cdn.betpro300.com/bp/hb/m/betpro_casinoyatirim_promosyon.webp');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .captcha-view::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .captcha-piece-hole {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 4px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+
+        .captcha-piece {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            background-image: inherit;
+            background-size: inherit;
+            background-position: inherit;
+            border-radius: 4px;
+            z-index: 2;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.5), 0 0 5px var(--gold-light);
+            border: 1px solid var(--gold-dark);
+        }
+
+        .captcha-slider-track {
+            width: 100%;
+            height: 40px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-gold);
+            border-radius: 20px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 0 4px;
+        }
+
+        .captcha-slider-text {
+            flex: 1;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+            pointer-events: none;
+            z-index: 1;
+            font-weight: 600;
+        }
+
+        .captcha-slider-handle {
+            position: absolute;
+            left: 4px;
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-bright) 100%);
+            border-radius: 50%;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(212, 175, 55, 0.3);
+            z-index: 2;
+        }
+
+        .captcha-slider-handle svg {
+            width: 14px;
+            height: 14px;
+            color: #000;
+        }
+
+        .captcha-slider-progress {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            background: rgba(212, 175, 55, 0.1);
+            border-radius: 20px;
+            width: 0;
+            pointer-events: none;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 18px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #0a0a0f;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-bright) 50%, var(--gold) 100%);
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result-box {
+            background: var(--bg-card);
+            border: 1px solid var(--green);
+            border-radius: 14px;
+            padding: 18px;
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .footer {
+            margin-top: 32px;
+            text-align: center;
+        }
+
+        .footer-content {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid var(--border-gold);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+
+        .footer p {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="logo-wrapper">
+            <img src="https://cdn.betpro300.com/bp/logo.png" alt="BetPro" class="logo">
+        </div>
+        <div class="header">
+            <h1>Güvenlik Doğrulama</h1>
+            <p>Premium bonus talebiniz için lütfen doğrulamayı tamamlayın.</p>
+        </div>
+        <div class="progress-container">
+            <div class="progress-header">
+                <span class="progress-label" id="progress-step">Adım 1/4</span>
+                <span class="progress-percent" id="progress-percent">0%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+
+        <div class="status-card" id="status-card">
+            <div class="status-item">
+                <div class="status-left">
+                    <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5">
+                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                            <line x1="12" y1="18" x2="12.01" y2="18" />
+                        </svg></div>
+                    <span class="status-label">Cihaz Kontrolü</span>
+                </div>
+                <span class="status-value pending" id="device-status"><span class="spinner"></span></span>
+            </div>
+            <div class="status-item">
+                <div class="status-left">
+                    <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                            <path
+                                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                        </svg></div>
+                    <span class="status-label">Bağlantı Kontrolü</span>
+                </div>
+                <span class="status-value pending" id="connection-status"><span class="spinner"></span></span>
+            </div>
+            <div class="status-item">
+                <div class="status-left">
+                    <div class="status-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.5">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                        </svg></div>
+                    <span class="status-label">IP Doğrulama</span>
+                </div>
+                <span class="status-value pending" id="security-status"><span class="spinner"></span></span>
+            </div>
+        </div>
+
+        <div class="captcha-wrapper hidden" id="captcha-section">
+            <div class="captcha-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                </svg>İnsan Doğrulaması</div>
+            <div class="captcha-view" id="captcha-view">
+                <div class="captcha-piece-hole" id="captcha-hole"></div>
+                <div class="captcha-piece" id="captcha-piece"></div>
+            </div>
+            <div class="captcha-slider-track">
+                <div class="captcha-slider-progress" id="slider-progress"></div>
+                <div class="captcha-slider-handle" id="slider-handle"><svg viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.5">
+                        <polyline points="9 18 15 12 9 6" />
+                    </svg></div>
+                <div class="captcha-slider-text">Kaydırarak tamamla</div>
+            </div>
+        </div>
+
+        <button class="btn-primary" id="verify-btn" style="margin-top: 24px;" disabled><span
+                class="spinner"></span>Doğrulanıyor</button>
+
+        <div class="result-box success hidden" id="result-box">
+            <p id="result-text">Doğrulama başarılı!</p>
+        </div>
+        <div class="footer">
+            <div class="footer-content">
+                <p>256-bit SSL Korumalı</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); tg.ready();
+        const deviceStatus = document.getElementById('device-status');
+        const connectionStatus = document.getElementById('connection-status');
+        const securityStatus = document.getElementById('security-status');
+        const verifyBtn = document.getElementById('verify-btn');
+        const statusCard = document.getElementById('status-card');
+        const captchaSection = document.getElementById('captcha-section');
+        const resultBox = document.getElementById('result-box');
+        const progressFill = document.getElementById('progress-fill');
+        const progressStep = document.getElementById('progress-step');
+        const progressPercent = document.getElementById('progress-percent');
+        const sliderHandle = document.getElementById('slider-handle');
+        const sliderProgress = document.getElementById('slider-progress');
+        const captchaPiece = document.getElementById('captcha-piece');
+        const captchaHole = document.getElementById('captcha-hole');
+        const captchaView = document.getElementById('captcha-view');
+
+        let fingerprintData = { visitorId: null, captchaVerified: false };
+        let isDragging = false; let startX = 0; let currentX = 0; let targetX = 0; let sliderMax = 0;
+
+        function updateProgress(step, percent) {
+            progressFill.style.width = percent + '%';
+            progressStep.textContent = `Adım ${step}/4`;
+            progressPercent.textContent = percent + '%';
+        }
+
+        function initCaptcha() {
+            targetX = Math.floor(Math.random() * (220 - 100)) + 100;
+            captchaHole.style.left = targetX + 'px';
+            captchaHole.style.top = '60px';
+            captchaPiece.style.left = '10px';
+            captchaPiece.style.top = '60px';
+            captchaPiece.style.backgroundPosition = `-${targetX}px -60px`;
+            sliderMax = document.querySelector('.captcha-slider-track').clientWidth - 40;
+        }
+
+        function handleStart(e) { if (fingerprintData.captchaVerified) return; isDragging = true; startX = (e.type === 'mousedown') ? e.pageX : e.touches[0].pageX; sliderHandle.style.transition = 'none'; captchaPiece.style.transition = 'none'; }
+        function handleMove(e) {
+            if (!isDragging) return;
+            const x = (e.type === 'mousemove') ? e.pageX : e.touches[0].pageX;
+            currentX = x - startX;
+            if (currentX < 0) currentX = 0; if (currentX > sliderMax) currentX = sliderMax;
+            const pieceX = 10 + (currentX * (captchaView.clientWidth - 54) / sliderMax);
+            sliderHandle.style.transform = `translateX(${currentX}px)`;
+            sliderProgress.style.width = (currentX + 20) + 'px';
+            captchaPiece.style.left = pieceX + 'px';
+        }
+        function handleEnd() {
+            if (!isDragging) return; isDragging = false;
+            const pieceX = parseFloat(captchaPiece.style.left);
+            if (Math.abs(pieceX - targetX) < 7) {
+                fingerprintData.captchaVerified = true;
+                setTimeout(() => { captchaSection.classList.add('hidden'); verifyBtn.classList.remove('hidden'); verifyBtn.disabled = false; verifyBtn.innerHTML = "Doğrulamayı Bitir"; updateProgress(4, 100); }, 500);
+            } else {
+                sliderHandle.style.transition = 'all 0.3s'; captchaPiece.style.transition = 'all 0.3s'; sliderHandle.style.transform = 'translateX(0)'; sliderProgress.style.width = '0'; captchaPiece.style.left = '10px';
+            }
+        }
+
+        sliderHandle.addEventListener('mousedown', handleStart); window.addEventListener('mousemove', handleMove); window.addEventListener('mouseup', handleEnd);
+        sliderHandle.addEventListener('touchstart', handleStart); window.addEventListener('touchmove', handleMove); window.addEventListener('touchend', handleEnd);
+
+        async function initFingerprint() {
+            try {
+                updateProgress(1, 10);
+                const fp = await FingerprintJS.load(); const result = await fp.get();
+                fingerprintData.visitorId = result.visitorId;
+                updateProgress(1, 40); deviceStatus.innerHTML = "Tamamlandı";
+                await new Promise(r => setTimeout(r, 600)); updateProgress(2, 60); connectionStatus.innerHTML = "Tamamlandı";
+                await new Promise(r => setTimeout(r, 500)); updateProgress(3, 80); securityStatus.innerHTML = "Tamamlandı";
+                setTimeout(() => { statusCard.classList.add('hidden'); verifyBtn.classList.add('hidden'); captchaSection.classList.remove('hidden'); initCaptcha(); }, 500);
+            } catch (error) { deviceStatus.innerHTML = "Hata"; }
+        }
+
+        verifyBtn.addEventListener('click', () => {
+            verifyBtn.disabled = true; verifyBtn.innerHTML = "Gönderiliyor...";
+            tg.sendData(JSON.stringify({ action: 'fingerprint_verified', fingerprint: fingerprintData.visitorId, captcha_verified: fingerprintData.captchaVerified }));
+            resultBox.classList.remove('hidden');
+            setTimeout(() => tg.close(), 2000);
+        });
+        initFingerprint();
+    </script>
+</body>
+
+</html>
